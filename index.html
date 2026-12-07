@@ -406,12 +406,24 @@ renderHero();renderStory();renderFollow();renderAll();
 function build(){var j=JSON.stringify(S).replace(/</g,"\\u003c");
 return '<!DOCTYPE html>\n<html lang="en">\n<head>'+HEAD+'<style id="css">'+document.getElementById("css").textContent+'</style></head>\n<body>\n<template id="tpl">'+tpl.innerHTML+'</template>\n<script id="data" type="application/json">'+j+'<\/script>\n<script id="app">'+document.getElementById("app").textContent+'<\/script>\n</body>\n</html>'}
 async function proc(f){var bm=await createImageBitmap(f),s=Math.min(1,800/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.82)}
+
+var GH_OWNER=(/\.github\.io$/.test(location.hostname)?location.hostname.split(".")[0]:"mjahansikar"),GH_REPO=(location.pathname.split("/")[1]||"weshibyhind"),GH_FILE="index.html",GH_KEY="weshi-gh-key";
+function ghTok(){try{return localStorage.getItem(GH_KEY)||""}catch(e){return ""}}
+function ghSetTok(t){try{if(t)localStorage.setItem(GH_KEY,t);else localStorage.removeItem(GH_KEY)}catch(e){}}
+function ghUrl(){return "https://api.github.com/repos/"+GH_OWNER+"/"+GH_REPO+"/contents/"+GH_FILE}
+function ghHead(t,raw){return {"Authorization":"Bearer "+t,"Accept":raw?"application/vnd.github.raw+json":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}}
+function b64(str){var b=new TextEncoder().encode(str),out="",n=0x8000;for(var i=0;i<b.length;i+=n)out+=String.fromCharCode.apply(null,b.subarray(i,i+n));return btoa(out)}
+async function ghLatest(t){var r=await fetch(ghUrl()+"?ref=main&t="+Date.now(),{headers:ghHead(t,true),cache:"no-store"});if(!r.ok)throw {code:r.status};var h=await r.text(),k='<script id="data" type="application/json">',a=h.indexOf(k);if(a<0)return null;var b=h.indexOf('<\/script>',a);return JSON.parse(h.slice(a+k.length,b))}
+async function ghPublish(t,html){var r=await fetch(ghUrl()+"?ref=main&t="+Date.now(),{headers:ghHead(t),cache:"no-store"});if(!r.ok)throw {code:r.status};var j=await r.json();
+ var p=await fetch(ghUrl(),{method:"PUT",headers:ghHead(t),body:JSON.stringify({message:"Update collection from website",content:b64(html),sha:j.sha,branch:"main"})});if(!p.ok)throw {code:p.status}}
 function initAdmin(art){
  var btn=document.createElement("button");btn.className="gear";btn.type="button";btn.setAttribute("aria-label","Manage collection");btn.innerHTML=ic("gear",20,"");document.body.appendChild(btn);
  var dg=document.createElement("div");dg.id="adm";
- dg.innerHTML='<div class="adm-p" role="dialog" aria-modal="true"><h2>Manage collection</h2><p class="hint">Add, edit or delete fabrics, then press Save and publish. The page reloads with your changes. Changes are not live until you save.</p><div class="bar"><button class="abtn" type="button" id="a-add">+ Add fabric</button><button class="abtn p" type="button" id="a-save" disabled>Save and publish</button><button class="abtn" type="button" id="a-close">Close</button></div><div class="msg" role="status"></div><div class="addf" id="a-form" hidden><div class="w"><label>Photo</label><input type="file" accept="image/*" id="f-img"></div><div><label>Name</label><input id="f-name"></div><div><label>Type</label><select id="f-cat"><option>Silk</option><option>Embroidery</option><option>Lace</option><option>Jacquard</option></select></div><div class="w"><label>Finish (for example: Silk satin · Gold border)</label><input id="f-fin"></div><div class="w"><label>Description</label><textarea id="f-desc"></textarea></div><div><label>Palette</label><input id="f-pal"></div><div><label>Price per piece (AED)</label><input id="f-price" type="number" min="0" value="120"></div><div class="w"><button class="abtn p" type="button" id="f-ok">Add to collection</button></div></div><div id="a-rows"></div></div>';
+ dg.innerHTML='<div class="adm-p" role="dialog" aria-modal="true"><h2>Manage collection</h2><p class="hint">Add, edit or delete fabrics, then press Save and publish. The page reloads with your changes. Changes are not live until you save.</p><div class="addf" id="a-key" hidden><div class="w"><label>GitHub key (kept on this device only)</label><input id="a-tok" type="password" autocomplete="off" placeholder="github_pat_..."></div></div><div class="bar"><button class="abtn" type="button" id="a-add">+ Add fabric</button><button class="abtn p" type="button" id="a-save" disabled>Save and publish</button><button class="abtn" type="button" id="a-close">Close</button></div><div class="msg" role="status"></div><div class="addf" id="a-form" hidden><div class="w"><label>Photo</label><input type="file" accept="image/*" id="f-img"></div><div><label>Name</label><input id="f-name"></div><div><label>Type</label><select id="f-cat"><option>Silk</option><option>Embroidery</option><option>Lace</option><option>Jacquard</option></select></div><div class="w"><label>Finish (for example: Silk satin · Gold border)</label><input id="f-fin"></div><div class="w"><label>Description</label><textarea id="f-desc"></textarea></div><div><label>Palette</label><input id="f-pal"></div><div><label>Price per piece (AED)</label><input id="f-price" type="number" min="0" value="120"></div><div class="w"><button class="abtn p" type="button" id="f-ok">Add to collection</button></div></div><div id="a-rows"></div></div>';
  document.body.appendChild(dg);
  var msg=dg.querySelector(".msg"),sv=$("a-save"),rows=$("a-rows"),form=$("a-form");
+ var gh=!art,tokIn=$("a-tok");if(gh){$("a-key").hidden=false;tokIn.value=ghTok();dg.querySelector(".hint").textContent="Add, edit or delete fabrics, then press Save and publish. Your website updates for everyone in about 1 to 2 minutes."}
+ async function fresh(){var t=tokIn.value.trim();if(!gh||!t)return;msg.textContent="Loading the latest collection...";try{var d=await ghLatest(t);if(d&&d.fabrics){S.fabrics=d.fabrics;if(d.logo)S.logo=d.logo;list()}msg.textContent=""}catch(x){msg.textContent=x&&x.code==401?"That GitHub key is not valid.":"Could not load from GitHub. You can still edit."}}
  function mark(){sv.disabled=false}
  function list(){rows.innerHTML="";S.fabrics.forEach(function(f){var r=document.createElement("div");r.className="arow";
   var im=new Image();if(okImg(f.image))im.src=f.image;im.alt="";
@@ -421,7 +433,8 @@ function initAdmin(art){
   var d=document.createElement("button");d.type="button";d.className="del";d.textContent="Delete";
   d.onclick=function(){if(d.dataset.s){S.fabrics.splice(S.fabrics.indexOf(f),1);mark();list()}else{d.dataset.s="1";d.textContent="Sure?";setTimeout(function(){d.dataset.s="";d.textContent="Delete"},3000)}};
   r.append(im,n,c,p,d);rows.appendChild(r)})}
- btn.onclick=function(){list();dg.classList.add("on")};
+ btn.onclick=function(){list();dg.classList.add("on");fresh()};
+ if(gh){tokIn.onchange=function(){ghSetTok(tokIn.value.trim());fresh()};if(location.hash=="#admin")btn.onclick()}
  $("a-close").onclick=function(){dg.classList.remove("on");renderHero();renderStory();renderFollow();renderAll()};
  $("a-add").onclick=function(){form.hidden=!form.hidden};
  $("f-ok").onclick=async function(){var fl=$("f-img").files[0],nm=$("f-name").value.trim();if(!fl||!nm){msg.textContent="Choose a photo and type a name.";return}
@@ -430,8 +443,10 @@ function initAdmin(art){
    ["f-img","f-name","f-fin","f-desc","f-pal"].forEach(function(k){$(k).value=""});form.hidden=true;mark();list();msg.textContent=nm+" added. Press Save and publish when you are done."}catch(x){msg.textContent="Could not read that photo."}};
  sv.onclick=async function(){var html=build();if(html.length>15e6){msg.textContent="The page is too large. Delete a few fabrics first.";return}
   sv.disabled=true;msg.textContent="Saving...";
+  if(gh){var t=tokIn.value.trim();if(!t){msg.textContent="Paste your GitHub key first.";sv.disabled=false;return}ghSetTok(t);try{await ghPublish(t,html);msg.textContent="Saved. Your website updates for everyone in about 1 to 2 minutes.";renderHero();renderStory();renderFollow();renderAll()}catch(x){var c=x&&x.code;msg.textContent=c==401?"That GitHub key is not valid. Check it and try again.":c==403||c==404?"This key is not allowed to change the website. Give it Contents: Read and write on the weshibyhind repository.":c==409?"The website changed meanwhile. Close and open this panel, then save again.":c==413||c==422?"Too many or too large photos. Delete a few fabrics.":"Save failed. Check your internet and try again.";sv.disabled=false}return}
   try{await art.publish(html)}catch(x){var c=x&&x.code;msg.textContent=c=="not_writer"||c=="not_granted"||c=="not_declared"?"This view cannot save. Open the page as the owner.":c=="too_large"?"Too many or too large photos. Delete a few fabrics.":c=="conflict"?"The page was updated elsewhere and is reloading.":"Save failed. Please try again.";sv.disabled=c=="conflict"}}
 }
+if(!(window.claude&&claude.use)){var ghOn=false;function ghGo(){if(location.hash=="#admin"&&!ghOn){ghOn=true;initAdmin(null)}}ghGo();addEventListener("hashchange",ghGo)}
 if(window.claude&&claude.use)(async function(){var u=await claude.use("user"),a=await claude.use("artifact");if(!u||!a)return;var can=(await u.isOwner())||(await u.canEdit());if(can)initAdmin(a)})().catch(function(){});
 })();</script>
 </body>
