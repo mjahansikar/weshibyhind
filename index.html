@@ -444,7 +444,7 @@ function applyEnv(hex){var r=document.documentElement.style,K=["--background","-
 var cat="All",savedOnly=false,saved=[],ready=false,sel=null,tt=0,lastFocus=null;
 function ic(n,s,c){return '<svg class="ic '+(c||"")+'" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>'}
 function okImg(u){return typeof u=="string"&&(/^data:image\//.test(u)||/^\/_blob\/[A-Za-z0-9._~-]+$/.test(u)||/^images\/[A-Za-z0-9._-]+$/.test(u))}
-function okVid(u){return typeof u=="string"&&/^\/_blob\/[A-Za-z0-9._~-]+$/.test(u)}
+function okVid(u){return typeof u=="string"&&(/^\/_blob\/[A-Za-z0-9._~-]+$/.test(u)||/^media\/[A-Za-z0-9._-]+$/.test(u))}
 ICONS.play='<polygon points="6 3 20 12 6 21 6 3"/>';
 var MS={imgs:[],i:0,vid:false};
 function paintMedia(f){var imgs=[f.image].concat(Array.isArray(f.gallery)?f.gallery:[]).filter(okImg),v=okVid(f.video)?f.video:"",t=$("dthumbs"),im=$("dimg"),vd=$("dvid");
@@ -529,7 +529,7 @@ return '<!DOCTYPE html>\n<html lang="en">\n<head>'+HEAD+'<style id="css">'+docum
 async function proc(f){var bm=await createImageBitmap(f),s=Math.min(1,1200/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.82)}
 function initAdmin(art,assets){
  function d2b(u){var p=u.split(","),b=atob(p[1]),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:"image/jpeg"})}
- async function store(u){if(!assets)return u;try{var up=await assets.upload(d2b(u));return up&&up.id?"/_blob/"+up.id:u}catch(x){return u}}
+ async function store(u){if(!assets)return u;try{var up=await assets.upload(d2b(u));return up&&up.path?up.path:(up&&up.id?"/_blob/"+up.id:u)}catch(x){return u}}
  var btn=document.createElement("button");btn.className="gear";btn.type="button";btn.setAttribute("aria-label","Manage collection");btn.innerHTML=ic("gear",20,"");document.body.appendChild(btn);
  var dg=document.createElement("div");dg.id="adm";
  dg.innerHTML='<div class="adm-p" role="dialog" aria-modal="true"><h2>Manage collection</h2><p class="hint">Create your own fabric categories and colours, choose how visitors browse, and add or edit fabrics. Then press Save and publish. The page reloads with your changes. Changes are not live until you save.</p><div class="bar"><button class="abtn" type="button" id="a-add">+ Add fabric</button><button class="abtn p" type="button" id="a-save" disabled>Save and publish</button><button class="abtn" type="button" id="a-close">Close</button></div><div class="msg" role="status"></div><div class="addf" id="a-form" hidden><div class="w"><label>Photos (up to 4, the first is the main photo)</label><input type="file" accept="image/*" id="f-img" multiple></div><div><label>Name</label><input id="f-name"></div><div><label>Type</label><select id="f-cat"></select></div><div><label>Colour</label><select id="f-col"></select></div><div><label>Label</label><select id="f-badge"><option value="">No label</option><option>New</option><option>Limited</option><option>Sold out</option></select></div><div><label>Piece length</label><input id="f-len" placeholder="e.g. 3 m"></div><div class="w"><label>Finish (for example: Silk satin · Gold border)</label><input id="f-fin"></div><div class="w"><label>Description</label><textarea id="f-desc"></textarea></div><div><label>Palette</label><input id="f-pal"></div><div><label>Price per piece (AED)</label><input id="f-price" type="number" min="0" value="120"></div><div class="w"><button class="abtn p" type="button" id="f-ok">Add to collection</button></div></div><div id="a-extra"></div><h3 class="ah">Fabrics</h3><div id="a-rows"></div></div>';
@@ -554,7 +554,7 @@ function initAdmin(art,assets){
   else if(assets){var lv=document.createElement("label");lv.className="abtn";lv.textContent="+ Add video (max 20 MB)";var vi=document.createElement("input");vi.type="file";vi.accept="video/*";vi.hidden=true;lv.appendChild(vi);
    vi.onchange=async function(){var file=vi.files[0];if(!file)return;if(file.size>20*1048576){msg.textContent="That video is over 20 MB. Please use a shorter or smaller video.";return}
     msg.textContent="Uploading video, please wait...";lv.style.pointerEvents="none";lv.style.opacity=".5";
-    try{var up=await assets.upload(file);f.video="/_blob/"+up.id;mark();msg.textContent="Video added to "+f.name+". Press Save and publish when you are done.";media(f,md,im)}
+    try{var up=await assets.upload(file);f.video=up.path||("/_blob/"+up.id);mark();msg.textContent="Video added to "+f.name+". Press Save and publish when you are done.";media(f,md,im)}
     catch(x){msg.textContent=x&&x.code=="unsupported_type"&&x.message?String(x.message):"Video upload failed. Please try again.";lv.style.pointerEvents="";lv.style.opacity=""}};vw.appendChild(lv)}
   else{var nv=document.createElement("p");nv.className="sub";nv.textContent="Video upload is not available in this view.";vw.appendChild(nv)}
   md.appendChild(vw)}
@@ -597,9 +597,34 @@ function initAdmin(art,assets){
    ["f-img","f-name","f-fin","f-desc","f-pal","f-len","f-badge"].forEach(function(k){$(k).value=""});form.hidden=true;mark();list();msg.textContent=nm+" added. Press Save and publish when you are done."}catch(x){msg.textContent="Could not read that photo."}};
  sv.onclick=async function(){var html=build();if(html.length>15e6){msg.textContent="The page is too large. Delete a few fabrics first.";return}
   sv.disabled=true;msg.textContent="Saving...";
-  try{await art.publish(html)}catch(x){var c=x&&x.code;msg.textContent=c=="not_writer"||c=="not_granted"||c=="not_declared"?"This view cannot save. Open the page as the owner.":c=="too_large"?"Too many or too large photos. Delete a few fabrics.":c=="conflict"?"The page was updated elsewhere and is reloading.":"Save failed. Please try again.";sv.disabled=c=="conflict"}}
+  try{await art.publish(html)}catch(x){var c=x&&x.code;msg.textContent=c=="not_writer"||c=="not_granted"||c=="not_declared"?"This view cannot save. Open the page as the owner.":c=="too_large"?"Too many or too large photos. Delete a few fabrics.":c=="conflict"?"The page was updated elsewhere and is reloading.":(x&&x.ghMsg)||"Save failed. Please try again.";sv.disabled=c=="conflict"}}
 }
-if(window.claude&&claude.use)(async function(){var u=await claude.use("user"),a=await claude.use("artifact");if(!u||!a)return;var can=(await u.isOwner())||(await u.canEdit());if(can)initAdmin(a,await claude.use("assets"))})().catch(function(){});
+var GH={owner:"mjahansikar",repo:"weshibyhind",branch:"main"};
+function ghAdmin(){var K="weshi-gh-token",tok="";try{tok=localStorage.getItem(K)||""}catch(e){}
+ if(!tok&&location.hash!="#admin"){addEventListener("hashchange",function h(){if(location.hash=="#admin"){removeEventListener("hashchange",h);ghAdmin()}});return}
+ var API="https://api.github.com/repos/"+GH.owner+"/"+GH.repo,PREV={};
+ async function gh(path,opt){opt=opt||{};var r=await fetch(API+path,{method:opt.method||"GET",body:opt.body,cache:"no-store",headers:{"Authorization":"Bearer "+tok,"Accept":"application/vnd.github+json","Content-Type":"application/json"}});
+  if(!r.ok){var e=new Error("GitHub "+r.status);e.status=r.status;e.ghMsg=r.status==401?"Your GitHub token is not valid any more. Log out and log in again.":r.status==403||r.status==404?"This token cannot write to "+GH.repo+". Give it Contents: Read and write access.":r.status==409||r.status==422?"The site changed meanwhile. Close the panel, refresh, and try again.":"GitHub refused the save ("+r.status+"). Please try again.";throw e}return r.json()}
+ function b64(b){var s="",n=0x8000;for(var i=0;i<b.length;i+=n)s+=String.fromCharCode.apply(null,b.subarray(i,i+n));return btoa(s)}
+ async function put(path,bytes,note,fresh){var sha;if(!fresh){try{sha=(await gh("/contents/"+path+"?ref="+GH.branch)).sha}catch(e){if(e.status!=404)throw e}}
+  var body={message:note,content:b64(bytes),branch:GH.branch};if(sha)body.sha=sha;return gh("/contents/"+path,{method:"PUT",body:JSON.stringify(body)})}
+ document.addEventListener("error",function(e){var t=e.target;if(!t||!t.getAttribute)return;var p=t.getAttribute("src");if(p&&PREV[p]&&t.src!=PREV[p])t.src=PREV[p]},true);
+ var art={publish:async function(html){await put("index.html",new TextEncoder().encode(html),"Update collection from the admin panel");var m=document.querySelector("#adm .msg");if(m)m.textContent="Saved to GitHub. The live site updates in about 1 minute; refresh the page then."}};
+ var assets={upload:async function(blob){var isV=/^video\//.test(blob.type||""),ext=isV?(String(blob.name||"").split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4"):"jpg";
+  var path=(isV?"media/":"images/")+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+"."+ext;
+  await put(path,new Uint8Array(await blob.arrayBuffer()),"Upload "+path,true);try{PREV[path]=URL.createObjectURL(blob)}catch(e){}return {id:path,path:path}}};
+ function start(open){initAdmin(art,assets);var bar=document.querySelector("#adm .bar"),lo=document.createElement("button");lo.type="button";lo.className="abtn";lo.textContent="Log out";
+  lo.onclick=function(){try{localStorage.removeItem(K)}catch(e){}location.replace(location.pathname)};bar.appendChild(lo);var hn=document.querySelector("#adm .hint");if(hn)hn.textContent="Changes are saved to your GitHub site. Press Save and publish when you are done; the live site updates about 1 minute later.";if(open)document.querySelector(".gear").click()}
+ if(tok){start(false);return}
+ var lg=document.createElement("div");lg.id="adm";lg.className="on";
+ lg.innerHTML='<div class="adm-p" role="dialog" aria-modal="true" aria-labelledby="lg-h"><h2 id="lg-h">Admin login</h2><p class="hint">Paste your GitHub access token. It is kept only on this device, and visitors never see the admin panel.</p><label class="fl" for="lg-t">GitHub token</label><input id="lg-t" type="password" autocomplete="off" spellcheck="false"><div class="bar" style="margin-top:1rem"><button class="abtn p" type="button" id="lg-go">Log in</button><button class="abtn" type="button" id="lg-x">Close</button></div><div class="msg" role="status"></div></div>';
+ document.body.appendChild(lg);var lm=lg.querySelector(".msg"),ti=document.getElementById("lg-t");ti.focus();
+ document.getElementById("lg-x").onclick=function(){lg.remove();location.replace(location.pathname)};
+ async function go(){var v=ti.value.trim();if(!v){lm.textContent="Paste the token first.";return}tok=v;lm.textContent="Checking...";
+  try{var r=await gh("");if(r.permissions&&r.permissions.push===false){var e=new Error("np");e.ghMsg="This token can only read. Give it Contents: Read and write access.";throw e}
+   try{localStorage.setItem(K,tok)}catch(e){}lg.remove();start(true)}catch(x){tok="";lm.textContent=(x&&x.ghMsg)||"Could not reach GitHub. Check your internet and try again."}}
+ document.getElementById("lg-go").onclick=go;ti.onkeydown=function(e){if(e.key=="Enter")go()}}
+if(/\.github\.io$/i.test(location.hostname))ghAdmin();else if(window.claude&&claude.use)(async function(){var u=await claude.use("user"),a=await claude.use("artifact");if(!u||!a)return;var can=(await u.isOwner())||(await u.canEdit());if(can)initAdmin(a,await claude.use("assets"))})().catch(function(){});
 })();</script>
 </body>
 </html>
