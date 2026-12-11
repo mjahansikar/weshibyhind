@@ -364,6 +364,8 @@ html[dir=rtl] .hpause{right:auto;left:.75rem}
  .hero .cta{margin-top:1.25rem}
  .eyebrow{margin-bottom:1rem}
  .hero .wm,.scrollhint,.hbg,.hshade{display:none}
+ .hcap,.hpause,.hero .eyebrow span{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ .hcap{background:rgba(var(--tq),.88)}.hpause{background:rgba(0,0,0,.55)}.hero .eyebrow span{background:rgba(var(--tq),.85)}
 }
 html[dir=rtl] .hshade{transform:scaleX(-1)}#hname{transition:opacity .25s}.hvid[hidden]{display:none}
 .rv{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.65,.3,1),transform .9s cubic-bezier(.2,.65,.3,1)}
@@ -398,7 +400,7 @@ html[dir=rtl] .hshade{transform:scaleX(-1)}#hname{transition:opacity .25s}.hvid[
   </div></div>
   <div class="hero-r reveal-up-delayed">
    <div class="frame" aria-hidden="true"></div>
-   <div class="himg"><img id="himg" alt="Midnight navy silk with an intricate antique-gold border"><video id="hvid" class="hvid" muted playsinline preload="none" aria-hidden="true" tabindex="-1" hidden></video><button class="hpause" id="hpause" type="button" aria-label="Pause video" hidden></button>
+   <div class="himg"><img id="himg" alt="Midnight navy silk with an intricate antique-gold border"><video id="hvid" class="hvid" muted playsinline loop autoplay preload="auto" aria-hidden="true" tabindex="-1" hidden></video><button class="hpause" id="hpause" type="button" aria-label="Pause video" hidden></button>
     <div class="hcap"><div><p class="k" data-t="sig">THE SIGNATURE EDIT</p><p class="n" id="hname">Midnight Noor</p><p class="hp" id="hprice"></p></div><div class="hact"><a class="hord" id="hord" target="_blank" rel="noreferrer" href="https://www.instagram.com/w.byhind/">ORDER</a>
     <button id="hopen" type="button" aria-label="View Midnight Noor fabric"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></button></div></div></div>
    <div class="hdots" id="hdots" role="group" aria-label="Choose fabric" hidden></div><div class="scrollhint"><span data-t="scroll">SCROLL TO DISCOVER</span> <svg class="ic pulse" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></div>
@@ -634,15 +636,7 @@ renderHero();renderStory();renderFollow();renderAll();reveal();
 applyLang();renderShop();renderHero();renderAll();
 (function(){var v=$("hvid");v.addEventListener("play",paintPause);v.addEventListener("pause",paintPause);paintPause();
  $("hpause").onclick=function(){if(v.hidden)return;if(v.paused){userPaused=false;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}else{userPaused=true;v.pause()}paintPause()};
- v.addEventListener("ended",function(){if(userPaused)return;try{v.currentTime=0}catch(e){}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})});
- var lf=0,lt=-1,still=0,fixing=false,rv=!!v.requestVideoFrameCallback;
- function onf(){lf=performance.now();v.requestVideoFrameCallback(onf)}
- if(rv)v.requestVideoFrameCallback(onf);
- v.addEventListener("play",function(){lf=performance.now();still=0});
- setInterval(function(){if(v.hidden||v.paused||document.hidden||fixing||!v.getAttribute("src"))return;var now=performance.now(),t=v.currentTime;
-  var frozen=rv&&lf&&now-lf>2200&&t!=lt;still=t==lt?still+1:0;lt=t;if(!frozen&&still<4)return;
-  fixing=true;still=0;var src=v.getAttribute("src");v.removeAttribute("src");v.load();v.src=src;
-  v.addEventListener("loadedmetadata",function h(){v.removeEventListener("loadedmetadata",h);try{v.currentTime=Math.min(t,Math.max(0,v.duration-.3))}catch(e){}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});lf=performance.now();if(rv)v.requestVideoFrameCallback(onf);fixing=false})},1000)})();
+ v.addEventListener("ended",function(){if(userPaused)return;try{v.currentTime=0}catch(e){}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})});})();
 $("lang").onclick=function(){LANG=LANG=="ar"?"en":"ar";try{localStorage.setItem("weshi-lang",LANG)}catch(e){}applyLang();renderShop();renderHero();renderAll();if(sel)paintDlg()};
 (function(){var box=document.querySelector(".dimg"),x0=null,y0=0,swiped=0;
  function go(d){var t=$("dthumbs");if(MS.vid||MS.imgs.length<2)return;var n=(MS.i+d+MS.imgs.length)%MS.imgs.length,b=t.children[n];if(b)b.click()}
