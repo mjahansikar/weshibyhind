@@ -324,7 +324,12 @@ html[dir=rtl] .hero .wm{right:auto;left:-4rem}
 .adm-p .chip .arin{width:6rem;min-height:2rem;padding:.2rem .4rem;font-size:.8rem}
 .adm-p [dir=rtl]{font-family:"IBM Plex Sans Arabic",var(--sans)}
 .hvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
-.hvid.on{opacity:1}#hname{transition:opacity .25s}.hvid[hidden]{display:none}
+.hvid.on{opacity:1}
+.hbg{position:absolute;left:-4%;top:-4%;width:108%;height:108%;opacity:0;transition:opacity 1.4s ease;filter:blur(6px) saturate(1.15);pointer-events:none}
+.hbg.on{opacity:1}
+.hshade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,color-mix(in oklab,var(--primary) 78%,transparent) 0%,color-mix(in oklab,var(--primary) 62%,transparent) 45%,color-mix(in oklab,var(--primary) 85%,transparent) 100%)}
+@media(min-width:768px){.hshade{background:linear-gradient(90deg,color-mix(in oklab,var(--primary) 86%,transparent) 0%,color-mix(in oklab,var(--primary) 66%,transparent) 50%,color-mix(in oklab,var(--primary) 55%,transparent) 100%)}}
+html[dir=rtl] .hshade{transform:scaleX(-1)}#hname{transition:opacity .25s}.hvid[hidden]{display:none}
 .rv{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.65,.3,1),transform .9s cubic-bezier(.2,.65,.3,1)}
 .rv.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.hvid{transition:none}}
@@ -346,7 +351,7 @@ html[dir=rtl] .hero .wm{right:auto;left:-4rem}
  <button class="mbtn" id="menuopen" type="button" aria-label="Open menu"><svg class="ic " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button></div>
 </div></header>
 <main>
-<section id="home" class="hero">
+<section id="home" class="hero"><canvas id="hbg" class="hbg" aria-hidden="true"></canvas><div class="hshade" aria-hidden="true"></div>
  <div class="wm" aria-hidden="true">W</div>
  <div class="hero-in">
   <div class="hero-l"><div class="reveal-up">
@@ -523,6 +528,16 @@ function heroVideo(){var v=$("hvid");if(!v)return;heroCur="";var src=okVid(S.her
  if(v.getAttribute("src")==src)return;v.hidden=false;v.classList.remove("on");v.muted=true;v.setAttribute("muted","");v.src=src;
  v.onplaying=function(){v.classList.add("on")};v.ontimeupdate=heroSyncTick;var pr=v.play&&v.play();if(pr&&pr.catch)pr.catch(function(){v.hidden=true})}
 var heroCur="";
+(function(){var c=$("hbg"),v=$("hvid"),im=$("himg"),hero=$("home");if(!c||!c.getContext)return;var x=c.getContext("2d"),vis=true,last=0,cw=0,ch=0;
+ function size(){var r=hero.getBoundingClientRect();cw=48;ch=Math.max(24,Math.round(48*r.height/Math.max(1,r.width)));c.width=cw;c.height=ch}
+ function draw(src,w,h){if(!w||!h)return;var s=Math.max(cw/w,ch/h),dw=w*s,dh=h*s;try{x.drawImage(src,(cw-dw)/2,(ch-dh)/2,dw,dh);c.classList.add("on")}catch(e){}}
+ function still(){if(im.complete&&im.naturalWidth)draw(im,im.naturalWidth,im.naturalHeight)}
+ function tick(t){requestAnimationFrame(tick);if(!vis||document.hidden||t-last<70)return;last=t;
+  if(!v.hidden&&v.readyState>=2&&v.classList.contains("on"))draw(v,v.videoWidth,v.videoHeight)}
+ size();still();im.addEventListener("load",still);addEventListener("resize",function(){size();still()});
+ try{new IntersectionObserver(function(es){vis=es[0].isIntersecting}).observe(hero)}catch(e){}
+ var calm=false;try{calm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
+ if(!calm)requestAnimationFrame(tick)})();
 function heroSyncTick(){var v=$("hvid"),hs=S.heroSync;if(!hs||!Array.isArray(hs.ids)||!hs.ids.length||!(hs.seg>0))return;
  var k=Math.floor((v.currentTime+(hs.fade||0)/2)/hs.seg)%hs.ids.length,f=byId(hs.ids[k]);if(!f||f.id==heroCur)return;heroCur=f.id;
  var hn=$("hname");hn.style.opacity=0;setTimeout(function(){hn.textContent=L(f,"name");hn.style.opacity=1},250);
