@@ -404,6 +404,29 @@ html[lang=ar] .shmenu a,html[lang=ar] .shmenu button{font-size:.7rem}
 @media(max-width:767px){.strip-in{padding:.75rem .9rem;gap:.4rem;letter-spacing:.09em!important;font-size:.5rem}}
 @media(max-width:767px){.hero-in{min-height:calc(100svh - 12.5rem)!important}}
 @media(min-width:768px){.hero-in{min-height:calc(100svh - 9.6rem)!important}}
+#dlg .ov{background:#0e1220;overflow:hidden}
+#dlg .ov::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,22,.18),rgba(10,12,22,.42))}
+.dbgimg{position:absolute;left:-12%;top:-12%;width:124%;height:124%;max-width:none;object-fit:cover;filter:blur(38px) saturate(1.2) brightness(.9);opacity:0;transition:opacity .6s ease}
+.dbgimg.on{opacity:1}
+.dimg{aspect-ratio:4/5}
+@media(min-width:640px) and (max-width:899px){.dc{max-width:34rem}.dimg{aspect-ratio:1/1}}
+@media(max-width:639px){
+ .dc{background:transparent;border:0;border-radius:0;max-height:100svh;height:100svh;padding-top:4.25rem}
+ .dimg{margin:0 1rem;border-radius:.75rem;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+ .dthumbs{padding:.9rem 1rem 0}
+ .dhint{padding:.6rem 1rem 0;color:rgba(255,255,255,.85)}
+ .dbody{background:var(--card);border-radius:1.25rem 1.25rem 0 0;margin-top:1.1rem;min-height:60svh}
+ .dc>.xbtn{top:1rem;right:1rem}
+ html[dir=rtl] .dc>.xbtn{right:auto;left:1rem}
+}
+@media(min-width:900px){
+ .dc{max-width:64rem;width:92vw;height:min(88svh,48rem);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+ .dimg{grid-column:1;grid-row:1;aspect-ratio:auto;height:100%;min-height:0}
+ .dthumbs{grid-column:1;grid-row:2;padding:.9rem 1.25rem 0}
+ .dhint{grid-column:1;grid-row:3;padding:.6rem 1.25rem 1rem}
+ .dbody{grid-column:2;grid-row:1/4;overflow-y:auto;padding:2.5rem 2rem}
+ html[dir=rtl] .dc{direction:rtl}
+}
 .prow .pbtns{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 .adm-p .ah{font-family:var(--display);font-size:1.4rem;margin:1rem 0 .25rem}
 @media(prefers-reduced-motion:reduce){body,.hdr,.bnav,.strip,.fol,.savedbar,.dc,.adm-p{transition:none}}
@@ -495,7 +518,7 @@ html[lang=ar] .shmenu a,html[lang=ar] .shmenu button{font-size:.7rem}
  <nav class="sh-nav"><a href="#home" data-close><span data-t="m_home">Home</span><small>01</small></a><a href="#collection" data-close><span data-t="m_col">The collection</span><small>02</small></a><a href="#story" data-close><span data-t="m_story">Our story</span><small>03</small></a><a href="#order" data-close><span data-t="m_order">How to order</span><small>04</small></a></nav>
  <div class="sh-f"><a href="https://www.instagram.com/w.byhind/" target="_blank" rel="noreferrer"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg> <span data-t="followig">FOLLOW ON INSTAGRAM</span></a></div>
 </div></div>
-<div id="dlg"><div class="ov" data-close></div><div class="dc" role="dialog" aria-modal="true" aria-labelledby="dtitle">
+<div id="dlg"><div class="ov" data-close><img class="dbgimg" id="dbgimg" alt="" aria-hidden="true"></div><div class="dc" role="dialog" aria-modal="true" aria-labelledby="dtitle">
  <button class="xbtn" type="button" data-close aria-label="Close"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
  <div class="dimg"><img id="dimg" alt=""><video id="dvid" controls playsinline preload="metadata" hidden></video><span class="tg2" id="dcat"></span></div><div class="dthumbs" id="dthumbs" role="group" aria-label="More photos and video" hidden></div><p class="dhint" id="dhint">TAP THE PHOTO TO ZOOM</p>
  <div class="dbody"><p class="k" data-t="sig">THE SIGNATURE EDIT</p><h2 id="dtitle"></h2><p class="f" id="dfin"></p><p class="d" id="ddesc"></p>
@@ -555,10 +578,10 @@ function okVid(u){return typeof u=="string"&&(/^\/_blob\/[A-Za-z0-9._~-]+$/.test
 ICONS.pause='<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';ICONS.play='<polygon points="6 3 20 12 6 21 6 3"/>';
 var MS={imgs:[],i:0,vid:false};
 function paintMedia(f){var imgs=[f.image].concat(Array.isArray(f.gallery)?f.gallery:[]).filter(okImg),v=okVid(f.video)?f.video:"",t=$("dthumbs"),im=$("dimg"),vd=$("dvid");
- t.innerHTML="";try{vd.pause()}catch(e){}vd.hidden=true;vd.removeAttribute("src");im.hidden=false;MS.imgs=imgs;MS.i=0;MS.vid=false;$("dhint").textContent=tx(imgs.length>1?"hintMore":"hintZoom");
+ t.innerHTML="";try{vd.pause()}catch(e){}vd.hidden=true;vd.removeAttribute("src");im.hidden=false;MS.imgs=imgs;MS.i=0;MS.vid=false;var bgi=$("dbgimg");if(imgs[0]){bgi.src=imgs[0];bgi.classList.add("on")}else bgi.classList.remove("on");$("dhint").textContent=tx(imgs.length>1?"hintMore":"hintZoom");
  function show(k,btn){[].forEach.call(t.children,function(b){b.setAttribute("aria-pressed",b==btn)});
   if(k=="v"){MS.vid=true;im.hidden=true;vd.hidden=false;if(vd.getAttribute("src")!=v)vd.src=v;var pr=vd.play&&vd.play();if(pr&&pr.catch)pr.catch(function(){})}
-  else{MS.vid=false;MS.i=k;try{vd.pause()}catch(e){}vd.hidden=true;im.hidden=false;im.src=imgs[k]}}
+  else{MS.vid=false;MS.i=k;$("dbgimg").src=imgs[k];try{vd.pause()}catch(e){}vd.hidden=true;im.hidden=false;im.src=imgs[k]}}
  if(imgs.length+(v?1:0)<2){t.hidden=true;return}t.hidden=false;
  imgs.forEach(function(u,i){var b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Photo "+(i+1)+" of "+imgs.length);b.setAttribute("aria-pressed",i==0);var m=new Image();m.src=u;m.alt="";b.appendChild(m);b.onclick=function(){show(i,b)};t.appendChild(b)});
  if(v){var b=document.createElement("button");b.type="button";b.className="vt";b.setAttribute("aria-label","Play video");b.setAttribute("aria-pressed","false");b.innerHTML=ic("play",18,"")+"<span>"+tx("video")+"</span>";b.onclick=function(){show("v",b)};t.appendChild(b)}}
